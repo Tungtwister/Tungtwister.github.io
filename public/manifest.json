@@ -1,0 +1,14 @@
+{
+  "short_name": "Austin Tung",
+  "name": "Austin Tung | Portfolio",
+  "icons": [
+    {
+      "src": "favicon.png",
+      "type": "image/png"
+    }
+  ],
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "#245edb",
+  "background_color": "#245edb"
+}

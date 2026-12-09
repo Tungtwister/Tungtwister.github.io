@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <link rel="icon" href="%PUBLIC_URL%/favicon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#245edb" />
+  <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
+  <title>Austin Tung | Portfolio</title>
+  <meta name="description"
+    content="Austin Tung, AI/ML Engineer in San Diego. A Windows XP-themed portfolio: projects, resume, and a terminal you can actually type in.">
+
+  <!-- Link previews (LinkedIn, Slack, iMessage, X, etc.) -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://tungtwister.github.io/">
+  <meta property="og:title" content="Austin Tung | AI/ML Engineer">
+  <meta property="og:description"
+    content="AI/ML Engineer building LLM agents and data systems. A Windows XP-themed portfolio with projects, resume, and a working terminal.">
+  <meta property="og:image" content="https://tungtwister.github.io/og-image.jpg">
+  <meta property="og:image:width" content="800">
+  <meta property="og:image:height" content="800">
+  <meta property="og:image:alt" content="Austin Tung">
+  <meta name="twitter:card" content="summary">
+</head>
+
+<body>
+  <noscript>You need to enable JavaScript to run this app.</noscript>
+  <div id="root"></div>
+
+  <!-- GoatCounter: cookie-free visitor stats (https://tungtwister.goatcounter.com).
+       The workspace lives at #/workspace, which a normal page view wouldn't see,
+       so report it as its own path. Localhost visits are not counted. -->
+  <script>
+    window.goatcounter = {
+      path: function (defaultPath) {
+        return location.hash.indexOf("#/workspace") === 0 ? "/workspace" : defaultPath;
+      },
+    };
+  </script>
+  <script
+    data-goatcounter="https://tungtwister.goatcounter.com/count"
+    async
+    src="https://gc.zgo.at/count.v5.js"
+    crossorigin="anonymous"
+    integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"></script>
+</body>
+
+</html>
