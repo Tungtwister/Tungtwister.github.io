@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import Editor, { loader } from "@monaco-editor/react";
 import QuestionPanel, { sanitizeHtml } from "./QuestionPanel";
 import Whiteboard from "./Whiteboard";
+import SqlWorkspace from "./SqlWorkspace";
 import { usePersistentState } from "./usePersistentState";
 import { track } from "../analytics";
 import "./workspace.css";
@@ -151,12 +152,14 @@ export default function Workspace() {
   const [consoleHeight, setConsoleHeight] = usePersistentState(STORE.consoleHeight, 240);
   const [questionOpen, setQuestionOpen] = useState(() => question.trim().length > 0);
   const [tab, setTab] = usePersistentState(STORE.tab, "code");
+  const [sqlVisited, setSqlVisited] = useState(tab === "sql");
   const tabRef = useRef(tab);
   tabRef.current = tab;
 
   const switchTab = (next) => {
     if (next === tab) return;
     setTab(next);
+    if (next === "sql") setSqlVisited(true);
     track(`workspace-${next}`, `Workspace: ${next} tab`);
   };
 
@@ -258,7 +261,9 @@ export default function Workspace() {
           >
             Design
           </button>
-          <button className="ws-tab" disabled title="Coming soon">SQL</button>
+          <button className={`ws-tab ${tab === "sql" ? "ws-tab-active" : ""}`} onClick={() => switchTab("sql")}>
+            SQL
+          </button>
         </nav>
         <div className="ws-bar-right">
           <button
@@ -361,6 +366,13 @@ export default function Workspace() {
         </div>
 
         {tab === "design" && <Whiteboard active />}
+
+        {/* Postgres takes a moment to start, so keep it running once opened */}
+        {sqlVisited && (
+          <div className="ws-sql-pane" hidden={tab !== "sql"}>
+            <SqlWorkspace active={tab === "sql"} questionHtml={question} />
+          </div>
+        )}
       </div>
     </div>
   );

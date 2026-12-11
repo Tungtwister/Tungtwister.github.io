@@ -550,6 +550,356 @@
   color: #6b6b6b;
 }
 
+/* ---------- SQL ---------- */
+.ws-sql-pane {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+}
+.ws-sql-pane[hidden] {
+  display: none;
+}
+
+.sql-root {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+}
+
+.sql-muted {
+  color: #7a7a7a;
+}
+
+.sql-sidebar {
+  width: 210px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: #1f1f1f;
+  border-right: 1px solid #333;
+}
+.sql-sidebar-head {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #9d9d9d;
+  padding: 10px 12px 6px;
+}
+.sql-sidebar-body {
+  flex: 1;
+  overflow: auto;
+  padding: 0 6px 12px;
+}
+.sql-sidebar-empty {
+  padding: 6px;
+  line-height: 1.5;
+}
+.sql-table {
+  margin-bottom: 4px;
+}
+.sql-table-row {
+  display: flex;
+  align-items: center;
+}
+.sql-caret,
+.sql-table-name,
+.sql-col {
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+  border-radius: 4px;
+}
+.sql-caret {
+  width: 18px;
+  padding: 2px 0;
+  color: #8a8a8a;
+}
+.sql-table-name {
+  flex: 1;
+  padding: 3px 4px;
+  color: #e0e0e0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sql-col {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 2px 6px 2px 22px;
+  color: #c5c5c5;
+  font-family: "Cascadia Code", Consolas, "SF Mono", Menlo, monospace;
+  font-size: 12px;
+}
+.sql-col-type {
+  color: #6f8fb0;
+  white-space: nowrap;
+}
+.sql-table-name:hover,
+.sql-col:hover {
+  background: #2d2d30;
+}
+
+.sql-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sql-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 6px 12px;
+  background: #1f1f1f;
+  border-bottom: 1px solid #2b2b2b;
+}
+.sql-bar > * {
+  flex-shrink: 0;
+}
+.sql-bar .ws-status {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sql-subtabs {
+  display: flex;
+  background: #2a2a2a;
+  border-radius: 6px;
+  padding: 2px;
+  margin-right: 4px;
+}
+.sql-subtab {
+  background: transparent;
+  border: none;
+  color: #9d9d9d;
+  font: inherit;
+  padding: 3px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.sql-subtab-on {
+  background: #3c3c42;
+  color: #fff;
+}
+
+.sql-results {
+  flex-shrink: 0;
+  overflow: auto;
+  background: #181818;
+  padding: 8px 12px;
+}
+.sql-results-empty {
+  font-style: italic;
+  padding: 4px 2px;
+}
+
+.sql-result {
+  margin-bottom: 14px;
+}
+.sql-result-meta {
+  font-size: 12px;
+  color: #9d9d9d;
+  margin-bottom: 6px;
+}
+.sql-result-note {
+  font-size: 12px;
+  color: #6a9955;
+  margin-bottom: 6px;
+}
+.sql-timing {
+  font-size: 11px;
+}
+
+.sql-grid-wrap {
+  overflow: auto;
+  max-width: 100%;
+  border: 1px solid #2f2f2f;
+  border-radius: 6px;
+  display: inline-block;
+}
+.sql-grid {
+  border-collapse: collapse;
+  font-family: "Cascadia Code", Consolas, "SF Mono", Menlo, monospace;
+  font-size: 12.5px;
+}
+.sql-grid th,
+.sql-grid td {
+  padding: 4px 12px;
+  border-bottom: 1px solid #2a2a2a;
+  text-align: left;
+  white-space: nowrap;
+}
+.sql-grid th {
+  position: sticky;
+  top: 0;
+  background: #252526;
+  color: #e0e0e0;
+  font-weight: 600;
+}
+.sql-grid tbody tr:hover {
+  background: #222;
+}
+.sql-grid .sql-num {
+  text-align: right;
+  color: #b5cea8;
+}
+.sql-grid .sql-rownum {
+  color: #5a5a5a;
+  text-align: right;
+  padding-right: 8px;
+  user-select: none;
+}
+.sql-null {
+  color: #6b6b6b;
+  font-style: italic;
+}
+
+.sql-error {
+  color: #f48771;
+  background: rgba(244, 135, 113, 0.08);
+  border-left: 3px solid #f48771;
+  border-radius: 4px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  white-space: pre-wrap;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.sql-error-extra {
+  flex-basis: 100%;
+  color: #c9a49b;
+}
+
+/* Import dialog */
+.sql-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.sql-modal {
+  width: min(1000px, 100%);
+  height: min(640px, 100%);
+  display: flex;
+  flex-direction: column;
+  background: #252526;
+  border: 1px solid #3a3a3a;
+  border-radius: 10px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+.sql-modal-head,
+.sql-modal-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+}
+.sql-modal-head {
+  justify-content: space-between;
+  border-bottom: 1px solid #333;
+}
+.sql-modal-foot {
+  border-top: 1px solid #333;
+}
+.sql-modal-foot .sql-muted {
+  margin-right: auto;
+  font-size: 12px;
+}
+.sql-modal-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+.sql-modal-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 12px 14px;
+}
+.sql-modal-col + .sql-modal-col {
+  border-left: 1px solid #333;
+}
+.sql-modal-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 26px;
+  font-size: 12px;
+  color: #9d9d9d;
+  margin-bottom: 6px;
+}
+.sql-import-text {
+  flex: 1;
+  resize: none;
+  background: #1e1e1e;
+  color: #d4d4d4;
+  border: 1px solid #3a3a3a;
+  border-radius: 6px;
+  padding: 10px;
+  outline: none;
+  font-family: "Cascadia Code", Consolas, "SF Mono", Menlo, monospace;
+  font-size: 12.5px;
+  line-height: 1.45;
+  white-space: pre;
+}
+.sql-import-text:focus {
+  border-color: #0e639c;
+}
+.sql-import-preview {
+  flex: 1;
+  overflow: auto;
+}
+.sql-import-table {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.sql-import-name {
+  width: 140px;
+  flex-shrink: 0;
+  background: #1e1e1e;
+  color: #fff;
+  border: 1px solid #3a3a3a;
+  border-radius: 4px;
+  padding: 3px 6px;
+  font-family: "Cascadia Code", Consolas, "SF Mono", Menlo, monospace;
+  font-size: 12.5px;
+  outline: none;
+}
+.sql-import-name:focus {
+  border-color: #0e639c;
+}
+.sql-import-sql {
+  margin: 10px 0 0;
+  padding: 10px;
+  background: #1e1e1e;
+  border: 1px solid #333;
+  border-radius: 6px;
+  font-family: "Cascadia Code", Consolas, "SF Mono", Menlo, monospace;
+  font-size: 12px;
+  color: #c5c5c5;
+  white-space: pre;
+  overflow: auto;
+}
+
 @media (max-width: 640px) {
   .ws-body {
     flex-direction: column;
@@ -580,5 +930,15 @@
   .wb-tool-label,
   .wb-hint {
     display: none;
+  }
+  .sql-sidebar {
+    display: none;
+  }
+  .sql-modal-body {
+    flex-direction: column;
+  }
+  .sql-modal-col + .sql-modal-col {
+    border-left: none;
+    border-top: 1px solid #333;
   }
 }
