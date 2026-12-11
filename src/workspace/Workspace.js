@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Editor, { loader } from "@monaco-editor/react";
 import QuestionPanel, { sanitizeHtml } from "./QuestionPanel";
+import Whiteboard from "./Whiteboard";
+import { usePersistentState } from "./usePersistentState";
+import { track } from "../analytics";
 import "./workspace.css";
 
 // Pin the editor version so a CDN-side release can't change what runs here.
@@ -15,26 +18,8 @@ const STORE = {
   question: "workspace.question", // sanitized HTML
   questionWidth: "workspace.questionWidth",
   consoleHeight: "workspace.consoleHeight",
+  tab: "workspace.tab",
 };
-
-function usePersistentState(key, initial) {
-  const [value, setValue] = useState(() => {
-    try {
-      const saved = window.localStorage.getItem(key);
-      return saved !== null ? JSON.parse(saved) : initial;
-    } catch {
-      return initial;
-    }
-  });
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-      // Storage full or blocked (e.g. private mode): keep working, just don't persist.
-    }
-  }, [key, value]);
-  return [value, setValue];
-}
 
 const STARTER_CODE = `# Write Python here and press Ctrl+Enter (or Run).
 # input() reads from the Input box next to the output.
@@ -165,6 +150,15 @@ export default function Workspace() {
   const [questionWidth, setQuestionWidth] = usePersistentState(STORE.questionWidth, 420);
   const [consoleHeight, setConsoleHeight] = usePersistentState(STORE.consoleHeight, 240);
   const [questionOpen, setQuestionOpen] = useState(() => question.trim().length > 0);
+  const [tab, setTab] = usePersistentState(STORE.tab, "code");
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
+
+  const switchTab = (next) => {
+    if (next === tab) return;
+    setTab(next);
+    track(`workspace-${next}`, `Workspace: ${next} tab`);
+  };
 
   // Re-sanitize whatever was saved last time before it's rendered again
   useEffect(() => {
@@ -192,7 +186,7 @@ export default function Workspace() {
   // Ctrl/Cmd+Enter anywhere on the page (the editor binds it separately)
   useEffect(() => {
     const onKey = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && tabRef.current === "code") {
         e.preventDefault();
         runRef.current();
       }
@@ -255,8 +249,15 @@ export default function Workspace() {
           ← Portfolio
         </a>
         <nav className="ws-tabs">
-          <button className="ws-tab ws-tab-active">Code</button>
-          <button className="ws-tab" disabled title="Coming soon">Design</button>
+          <button className={`ws-tab ${tab === "code" ? "ws-tab-active" : ""}`} onClick={() => switchTab("code")}>
+            Code
+          </button>
+          <button
+            className={`ws-tab ${tab === "design" ? "ws-tab-active" : ""}`}
+            onClick={() => switchTab("design")}
+          >
+            Design
+          </button>
           <button className="ws-tab" disabled title="Coming soon">SQL</button>
         </nav>
         <div className="ws-bar-right">
@@ -268,9 +269,11 @@ export default function Workspace() {
             📋 Question
           </button>
           <Timer />
-          <button className="ws-btn ws-btn-ghost" onClick={clearAll} title="Clear everything">
-            Clear
-          </button>
+          {tab === "code" && (
+            <button className="ws-btn ws-btn-ghost" onClick={clearAll} title="Clear everything">
+              Clear
+            </button>
+          )}
         </div>
       </header>
 
@@ -285,7 +288,8 @@ export default function Workspace() {
           />
         )}
 
-        <div className="ws-main">
+        {/* Code stays mounted while hidden so Python and the editor don't reload */}
+        <div className="ws-main" hidden={tab !== "code"}>
           {/* Editor */}
           <main className="ws-editor">
             <Editor
@@ -355,6 +359,8 @@ export default function Workspace() {
             </footer>
           </section>
         </div>
+
+        {tab === "design" && <Whiteboard active />}
       </div>
     </div>
   );
