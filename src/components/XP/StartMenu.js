@@ -1,7 +1,20 @@
 import React from "react";
 import myImg from "../../Assets/pictures/profile.jpeg";
+import logOffIcon from "../../Assets/icons/Log Off.png";
+import powerIcon from "../../Assets/icons/Power.png";
 
-function StartMenu({ apps, onOpen, onClose }) {
+const powerButtonStyle = {
+  display: "flex", alignItems: "center", gap: "5px",
+  background: "none", border: "none", cursor: "pointer",
+  color: "#fff", fontSize: "11px",
+  fontFamily: "Tahoma, sans-serif",
+  padding: "2px 4px", borderRadius: "3px",
+};
+const powerIconStyle = { width: "22px", height: "22px" };
+const hoverOn = (e) => { e.currentTarget.style.background = "rgba(255,255,255,0.2)"; };
+const hoverOff = (e) => { e.currentTarget.style.background = "none"; };
+
+function StartMenu({ apps, onOpen, onClose, onLock, onTurnOff }) {
   const leftApps = apps.filter((a) => a.startMenu === "left");
   const rightApps = apps.filter((a) => a.startMenu === "right");
 
@@ -96,14 +109,22 @@ function StartMenu({ apps, onOpen, onClose }) {
           display: "flex", justifyContent: "flex-end", gap: "8px",
         }}>
           <button
-            style={{
-              display: "flex", alignItems: "center", gap: "4px",
-              background: "none", border: "none", cursor: "pointer",
-              color: "#fff", fontSize: "11px",
-              fontFamily: "Tahoma, sans-serif",
-            }}
+            style={powerButtonStyle}
+            onClick={onLock}
+            onMouseEnter={hoverOn}
+            onMouseLeave={hoverOff}
           >
-            🔴 Turn Off Computer
+            <img src={logOffIcon} alt="" style={powerIconStyle} />
+            Lock
+          </button>
+          <button
+            style={powerButtonStyle}
+            onClick={onTurnOff}
+            onMouseEnter={hoverOn}
+            onMouseLeave={hoverOff}
+          >
+            <img src={powerIcon} alt="" style={powerIconStyle} />
+            Turn Off Computer
           </button>
         </div>
       </div>

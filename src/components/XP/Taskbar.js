@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import StartMenu from "./StartMenu";
 import winIcon from "../../Assets/icons/windowXP.png";
 
-function Taskbar({ apps, windows, onOpen, onToggleMinimize, onFocus }) {
+function Taskbar({ apps, windows, onOpen, onToggleMinimize, onFocus, onLock, onTurnOff }) {
   const [showStart, setShowStart] = useState(false);
   const [time, setTime] = useState(new Date());
 
@@ -27,6 +27,8 @@ function Taskbar({ apps, windows, onOpen, onToggleMinimize, onFocus }) {
           apps={apps}
           onOpen={onOpen}
           onClose={() => setShowStart(false)}
+          onLock={() => { setShowStart(false); onLock(); }}
+          onTurnOff={() => { setShowStart(false); onTurnOff(); }}
         />
       )}
 

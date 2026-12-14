@@ -171,6 +171,16 @@ function App() {
     }
   }, [phase, isMobile]);
 
+  // Start menu power options. Lock keeps the open windows and returns to the
+  // login screen; Turn Off resets everything and replays the boot animation.
+  const lock = useCallback(() => setPhase("login"), []);
+  const turnOff = useCallback(() => {
+    setWindows(initWindows());
+    setWindowPositions({});
+    autoOpenedRef.current = false;
+    setPhase("boot");
+  }, []);
+
   const bringToFront = useCallback((id) => {
     setZCounter((z) => {
       const next = z + 1;
@@ -261,6 +271,8 @@ function App() {
         onOpen={openApp}
         onToggleMinimize={toggleMinimize}
         onFocus={bringToFront}
+        onLock={lock}
+        onTurnOff={turnOff}
       />
     </div>
   );
