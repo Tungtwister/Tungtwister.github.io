@@ -1,9 +1,14 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Editor, { loader } from "@monaco-editor/react";
 import QuestionPanel, { sanitizeHtml } from "./QuestionPanel";
-import Whiteboard from "./Whiteboard";
-import SqlWorkspace from "./SqlWorkspace";
-import { usePersistentState } from "./usePersistentState";
+import Whiteboard, { DESIGN_STORE_KEY } from "./Whiteboard";
+import SqlWorkspace, { SQL_STORE, ImportDialog } from "./SqlWorkspace";
+import { usePersistentState, readStored, StorageScope } from "./usePersistentState";
+import { useInterviewSession } from "./session/useInterviewSession";
+import SessionPanel, { StartDialog, JoinScreen } from "./session/SessionPanel";
+import CandidateView from "./session/CandidateView";
+import { parseInvite, fitMirror, compactOutcome } from "./session/protocol";
+import { applyLineComments } from "./session/lineComments";
 import { track } from "../analytics";
 import "./workspace.css";
 
@@ -144,7 +149,41 @@ function Timer() {
 /* ============================================================
  * Workspace page
  * ============================================================ */
+
+/**
+ * A candidate link (#/workspace?join=…&k=…) gets its own storage scope, so
+ * the interview never reads or overwrites the visitor's own practice work.
+ */
 export default function Workspace() {
+  const [hash, setHash] = useState(() => window.location.hash);
+  useEffect(() => {
+    const onChange = () => setHash(window.location.hash);
+    window.addEventListener("hashchange", onChange);
+    return () => window.removeEventListener("hashchange", onChange);
+  }, []);
+  const invite = useMemo(() => parseInvite(hash), [hash]);
+  const scope = useMemo(
+    () => (invite ? { storage: "session", prefix: `interview.${invite.roomId.slice(0, 16)}.` } : { storage: "local", prefix: "" }),
+    [invite]
+  );
+  return (
+    <StorageScope.Provider value={scope}>
+      {/* Any change of invite (room or secret) starts over with a fresh connection */}
+      <WorkspaceInner key={invite ? `${invite.roomId}|${invite.secret}` : "own"} invite={invite} scope={scope} />
+    </StorageScope.Provider>
+  );
+}
+
+const NOTES_KEY = "workspace.interview.notes"; // sessionStorage, interviewer only
+
+const SEND_TABLES_TEXT = {
+  title: "Send tables to the candidate",
+  note: "They'll get this SQL in their Setup script and can run queries against it.",
+  add: "Add to their setup",
+  replace: "Replace their setup",
+};
+
+function WorkspaceInner({ invite, scope }) {
   const [code, setCode] = usePersistentState(STORE.code, STARTER_CODE);
   const [stdin, setStdin] = usePersistentState(STORE.stdin, "");
   const [question, setQuestion] = usePersistentState(STORE.question, "");
@@ -155,6 +194,86 @@ export default function Workspace() {
   const [sqlVisited, setSqlVisited] = useState(tab === "sql");
   const tabRef = useRef(tab);
   tabRef.current = tab;
+  const mainViewRef = useRef("mine");
+
+  /* ---------------- interview session ---------------- */
+  const [sqlIncoming, setSqlIncoming] = useState(null);
+  const session = useInterviewSession({
+    invite,
+    onQuestion: (html) => {
+      setQuestion(sanitizeHtml(html));
+      setQuestionOpen(true);
+    },
+    onDataset: (sql, mode) => {
+      setSqlIncoming({ sql, mode, nonce: `${Date.now()}-${Math.random()}` });
+      setSqlVisited(true);
+    },
+  });
+  const inSession = session.role !== null && session.status !== "idle";
+  const isInterviewer = session.role === "interviewer" && inSession;
+  const isCandidate = session.role === "candidate" && inSession;
+  const [panelOpen, setPanelOpen] = useState(true);
+  const [startOpen, setStartOpen] = useState(false);
+  const [tablesOpen, setTablesOpen] = useState(false);
+  const [mainView, setMainView] = useState("mine"); // interviewer: mine | candidate
+  const watching = isInterviewer && mainView === "candidate";
+  const [notes, setNotes] = useState(() => {
+    try {
+      return window.sessionStorage.getItem(NOTES_KEY) || "";
+    } catch {
+      return "";
+    }
+  });
+  useEffect(() => {
+    try {
+      if (notes) window.sessionStorage.setItem(NOTES_KEY, notes);
+      else window.sessionStorage.removeItem(NOTES_KEY);
+    } catch {
+      // ignore
+    }
+  }, [notes]);
+  // Ending the session clears the interviewer's private notes
+  useEffect(() => {
+    if (session.role === null && session.status === "idle") {
+      setNotes("");
+      setMainView("mine");
+    }
+  }, [session.role, session.status]);
+
+  const candidates = session.participants.filter((p) => !p.self && p.role === "candidate" && p.admitted);
+  // Jump to the candidate's screen when the first one joins
+  const hadCandidate = useRef(false);
+  useEffect(() => {
+    if (isInterviewer && candidates.length && !hadCandidate.current) setMainView("candidate");
+    hadCandidate.current = candidates.length > 0;
+  }, [isInterviewer, candidates.length]);
+
+  // Candidate: line comments from the interviewer
+  const comments = useMemo(
+    () => (isCandidate ? session.messages.filter((m) => m.line && m.fromInterviewer && !m.self) : []),
+    [isCandidate, session.messages]
+  );
+  const codeComments = useMemo(() => comments.filter((c) => c.tab === "code"), [comments]);
+  const sqlComments = useMemo(() => comments.filter((c) => c.tab === "sql"), [comments]);
+
+  const sendQuestion = () => {
+    if (!question.trim()) {
+      window.alert("Your Question panel is empty. Paste the question there first, then send it.");
+      setQuestionOpen(true);
+      return;
+    }
+    if (window.confirm("Send what's in your Question panel to the candidate? It replaces their question.")) {
+      session.sendQuestion(sanitizeHtml(question)); // the candidate sanitizes again on arrival
+    }
+  };
+  const sendSetup = () => {
+    const sql = readStored(SQL_STORE.setup, "", scope);
+    if (!sql.trim()) {
+      window.alert("Your SQL Setup script is empty.");
+      return;
+    }
+    if (window.confirm("Replace the candidate's SQL Setup with yours?")) session.sendDataset(sql, "replace");
+  };
 
   const switchTab = (next) => {
     if (next === tab) return;
@@ -186,10 +305,54 @@ export default function Workspace() {
   const runRef = useRef(runCode);
   runRef.current = runCode;
 
+  mainViewRef.current = mainView;
+
+  /* ---- candidate: share the workspace with the interviewer ---- */
+  const [designTick, setDesignTick] = useState(0);
+  const [sqlTick, setSqlTick] = useState(0);
+  const [sqlOutcome, setSqlOutcome] = useState(null);
+  const mirrorTimer = useRef(null);
+  const latest = useRef({});
+  latest.current = { tab, code, stdin, output, sqlOutcome, send: session.sendMirror };
+
+  useEffect(() => {
+    if (!isCandidate || session.status !== "connected" || mirrorTimer.current) return;
+    // Throttle: at most one snapshot every 300 ms, always with the latest state
+    mirrorTimer.current = setTimeout(() => {
+      mirrorTimer.current = null;
+      const l = latest.current;
+      const snap = fitMirror({
+        tab: l.tab,
+        code: l.code,
+        stdin: l.stdin,
+        output: l.output,
+        shapes: readStored(DESIGN_STORE_KEY, [], scope),
+        sql: {
+          query: readStored(SQL_STORE.query, "", scope),
+          setup: readStored(SQL_STORE.setup, "", scope),
+          editorTab: readStored(SQL_STORE.editorTab, "query", scope),
+          outcome: compactOutcome(l.sqlOutcome),
+        },
+      });
+      if (snap) l.send(snap);
+    }, 300);
+  }, [isCandidate, session.status, session.snapshotWanted, tab, code, stdin, output, designTick, sqlTick, sqlOutcome, scope]);
+  useEffect(() => () => clearTimeout(mirrorTimer.current), []);
+
+  // Interviewer comments on the Python editor
+  const editorRef = useRef(null);
+  const monacoRef = useRef(null);
+  const commentIds = useRef([]);
+  const [editorReady, setEditorReady] = useState(false);
+  useEffect(() => {
+    if (!editorReady || !editorRef.current) return;
+    commentIds.current = applyLineComments(monacoRef.current, editorRef.current.getModel(), codeComments, commentIds.current);
+  }, [codeComments, editorReady, code]);
+
   // Ctrl/Cmd+Enter anywhere on the page (the editor binds it separately)
   useEffect(() => {
     const onKey = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && tabRef.current === "code") {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && tabRef.current === "code" && mainViewRef.current === "mine") {
         e.preventDefault();
         runRef.current();
       }
@@ -251,7 +414,20 @@ export default function Workspace() {
         <a className="ws-back" href="#/" title="Back to the desktop">
           ← Portfolio
         </a>
-        <nav className="ws-tabs">
+        {isInterviewer && (
+          <nav className="ws-tabs ses-viewtabs">
+            <button className={`ws-tab ${mainView === "mine" ? "ws-tab-active" : ""}`} onClick={() => setMainView("mine")}>
+              My workspace
+            </button>
+            <button
+              className={`ws-tab ${mainView === "candidate" ? "ws-tab-active" : ""}`}
+              onClick={() => setMainView("candidate")}
+            >
+              👀 Candidate{candidates.length > 1 ? `s (${candidates.length})` : ""}
+            </button>
+          </nav>
+        )}
+        <nav className="ws-tabs" hidden={isInterviewer && mainView === "candidate"}>
           <button className={`ws-tab ${tab === "code" ? "ws-tab-active" : ""}`} onClick={() => switchTab("code")}>
             Code
           </button>
@@ -274,6 +450,14 @@ export default function Workspace() {
             📋 Question
           </button>
           <Timer />
+          <button
+            className={`ws-btn ws-btn-ghost ${inSession && panelOpen ? "ws-btn-on" : ""}`}
+            onClick={() => (inSession ? setPanelOpen((o) => !o) : setStartOpen(true))}
+            title={inSession ? "Show or hide the interview panel" : "Start a live interview session"}
+          >
+            👥 Interview
+            {inSession && <span className={`ses-dot ses-dot-${session.status}`} />}
+          </button>
           {tab === "code" && (
             <button className="ws-btn ws-btn-ghost" onClick={clearAll} title="Clear everything">
               Clear
@@ -294,7 +478,7 @@ export default function Workspace() {
         )}
 
         {/* Code stays mounted while hidden so Python and the editor don't reload */}
-        <div className="ws-main" hidden={tab !== "code"}>
+        <div className="ws-main" hidden={tab !== "code" || watching}>
           {/* Editor */}
           <main className="ws-editor">
             <Editor
@@ -304,6 +488,9 @@ export default function Workspace() {
               onChange={(v) => setCode(v ?? "")}
               loading={<div className="ws-loading">Loading editor…</div>}
               onMount={(editor, monaco) => {
+                editorRef.current = editor;
+                monacoRef.current = monaco;
+                setEditorReady(true);
                 editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => runRef.current());
                 editor.focus();
               }}
@@ -360,20 +547,91 @@ export default function Workspace() {
               </div>
             </div>
             <footer className="ws-footnote">
-              Runs entirely in your browser. Your code is saved on this device only and is never sent anywhere.
+              {isCandidate
+                ? "Runs in your browser. During this session your code and output are shared live with the interviewer."
+                : "Runs entirely in your browser. Your code is saved on this device only and is never sent anywhere."}
             </footer>
           </section>
         </div>
 
-        {tab === "design" && <Whiteboard active />}
+        {tab === "design" && !watching && <Whiteboard active sharing={isCandidate} onChange={() => setDesignTick((n) => n + 1)} />}
 
         {/* Postgres takes a moment to start, so keep it running once opened */}
         {sqlVisited && (
-          <div className="ws-sql-pane" hidden={tab !== "sql"}>
-            <SqlWorkspace active={tab === "sql"} questionHtml={question} />
+          <div className="ws-sql-pane" hidden={tab !== "sql" || watching}>
+            <SqlWorkspace
+              active={tab === "sql" && !watching}
+              questionHtml={question}
+              sharing={isCandidate}
+              incoming={sqlIncoming}
+              comments={sqlComments}
+              onActivity={() => setSqlTick((n) => n + 1)}
+              onOutcome={setSqlOutcome}
+            />
           </div>
         )}
+
+        {watching && (
+          <CandidateView
+            candidates={candidates}
+            mirrors={session.mirrors}
+            onComment={(line, tab, text) => session.sendChat(text, { line, tab })}
+          />
+        )}
+
+        {inSession && panelOpen && (
+          <SessionPanel
+            session={session}
+            notes={notes}
+            onNotes={setNotes}
+            onSendQuestion={sendQuestion}
+            onSendSetup={sendSetup}
+            onOpenTables={() => setTablesOpen(true)}
+            onClose={() => setPanelOpen(false)}
+          />
+        )}
       </div>
+
+      {startOpen && (
+        <StartDialog
+          onClose={() => setStartOpen(false)}
+          onStart={(name) => {
+            setStartOpen(false);
+            setPanelOpen(true);
+            session.startInterview(name);
+            track("workspace-interview-start", "Workspace: started an interview");
+          }}
+        />
+      )}
+      {invite && session.status === "idle" && (
+        <JoinScreen
+          onJoin={(name) => {
+            session.joinAsCandidate(name);
+            track("workspace-interview-join", "Workspace: joined an interview");
+          }}
+          onDecline={() => {
+            window.location.hash = "#/workspace";
+          }}
+        />
+      )}
+      {invite && (session.status === "ended" || session.status === "removed") && (
+        <div className="ses-banner">
+          {session.status === "removed" ? "You were removed from the interview." : "The interview session has ended."}{" "}
+          Your work from it stays in this tab until you close it.
+          <a className="ws-btn ws-btn-ghost ws-btn-small" href="#/workspace">Back to my workspace</a>
+        </div>
+      )}
+      {tablesOpen && (
+        <ImportDialog
+          questionHtml={question}
+          labels={SEND_TABLES_TEXT}
+          onClose={() => setTablesOpen(false)}
+          onApply={(sql, mode) => {
+            session.sendDataset(sql, mode === "replace" ? "replace" : "add");
+            setTablesOpen(false);
+          }}
+        />
+      )}
     </div>
   );
 }

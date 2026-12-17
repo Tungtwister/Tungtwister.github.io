@@ -3,8 +3,9 @@ import Editor from "@monaco-editor/react";
 import { usePersistentState } from "./usePersistentState";
 import { parseTables, tablesToSql, questionText, ident } from "./tableImport";
 import { track } from "../analytics";
+import { applyLineComments } from "./session/lineComments";
 
-const STORE = {
+export const SQL_STORE = {
   query: "workspace.sql.query",
   setup: "workspace.sql.setup",
   editorTab: "workspace.sql.editorTab",
@@ -159,7 +160,7 @@ function formatCell(v) {
 const isNumeric = (v) =>
   typeof v === "number" || typeof v === "bigint" || (typeof v === "string" && /^-?\d+(\.\d+)?$/.test(v));
 
-function ResultSet({ result, index, total }) {
+export function ResultSet({ result, index, total }) {
   if (!result.fields.length) {
     return (
       <div className="sql-result-note">
@@ -205,7 +206,14 @@ function ResultSet({ result, index, total }) {
 
 /* ---------------- import dialog ---------------- */
 
-function ImportDialog({ questionHtml, onApply, onClose }) {
+const IMPORT_TEXT = {
+  title: "Import tables",
+  note: "The SQL is added to your Setup script, where you can edit it.",
+  add: "Add to setup",
+  replace: "Replace setup",
+};
+
+export function ImportDialog({ questionHtml, onApply, onClose, labels = IMPORT_TEXT }) {
   const hasQuestion = questionText(questionHtml || "").trim().length > 0;
   const [text, setText] = useState("");
   const [names, setNames] = useState({});
@@ -221,9 +229,9 @@ function ImportDialog({ questionHtml, onApply, onClose }) {
 
   return (
     <div className="sql-modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="sql-modal" role="dialog" aria-label="Import tables">
+      <div className="sql-modal" role="dialog" aria-label={labels.title}>
         <div className="sql-modal-head">
-          <b>Import tables</b>
+          <b>{labels.title}</b>
           <button className="ws-btn ws-btn-ghost ws-btn-small" onClick={onClose} title="Close (Esc)">
             ✕
           </button>
@@ -294,15 +302,15 @@ function ImportDialog({ questionHtml, onApply, onClose }) {
         </div>
 
         <div className="sql-modal-foot">
-          <span className="sql-muted">The SQL is added to your Setup script, where you can edit it.</span>
+          <span className="sql-muted">{labels.note}</span>
           <button className="ws-btn ws-btn-ghost" onClick={onClose}>
             Cancel
           </button>
           <button className="ws-btn ws-btn-ghost" disabled={!tables.length} onClick={() => onApply(sql, "append")}>
-            Add to setup
+            {labels.add}
           </button>
           <button className="ws-btn ws-btn-run" disabled={!tables.length} onClick={() => onApply(sql, "replace")}>
-            Replace setup
+            {labels.replace}
           </button>
         </div>
       </div>
@@ -312,11 +320,19 @@ function ImportDialog({ questionHtml, onApply, onClose }) {
 
 /* ---------------- SQL tab ---------------- */
 
-export default function SqlWorkspace({ active, questionHtml }) {
-  const [query, setQuery] = usePersistentState(STORE.query, STARTER_QUERY);
-  const [setup, setSetup] = usePersistentState(STORE.setup, STARTER_SETUP);
-  const [editorTab, setEditorTab] = usePersistentState(STORE.editorTab, "query");
-  const [resultsHeight, setResultsHeight] = usePersistentState(STORE.resultsHeight, 280);
+/**
+ * Props for interview sessions (all optional):
+ *  - onActivity(): the query, setup or open sub-tab changed (for mirroring)
+ *  - onOutcome(outcome): a run finished
+ *  - incoming: { sql, mode, nonce } tables sent by the interviewer
+ *  - comments: interviewer line comments on the query
+ *  - sharing: true while a candidate's work is shared with an interviewer
+ */
+export default function SqlWorkspace({ active, questionHtml, sharing, onActivity, onOutcome, incoming, comments }) {
+  const [query, setQuery] = usePersistentState(SQL_STORE.query, STARTER_QUERY);
+  const [setup, setSetup] = usePersistentState(SQL_STORE.setup, STARTER_SETUP);
+  const [editorTab, setEditorTab] = usePersistentState(SQL_STORE.editorTab, "query");
+  const [resultsHeight, setResultsHeight] = usePersistentState(SQL_STORE.resultsHeight, 280);
   const [schema, setSchema] = useState([]);
   const [outcome, setOutcome] = useState(null); // last run's result message
   const [running, setRunning] = useState(false);
@@ -326,6 +342,37 @@ export default function SqlWorkspace({ active, questionHtml }) {
   const { status, version, loadError, run, stop } = useSqlRunner();
   const editorRef = useRef(null);
   const monacoRef = useRef(null);
+  const [editorReady, setEditorReady] = useState(false);
+
+  /* ---- interview session hooks ---- */
+  const sessionRef = useRef({ onActivity, onOutcome });
+  sessionRef.current = { onActivity, onOutcome };
+  useEffect(() => {
+    if (sessionRef.current.onActivity) sessionRef.current.onActivity();
+  }, [query, setup, editorTab]);
+  useEffect(() => {
+    if (sessionRef.current.onOutcome) sessionRef.current.onOutcome(outcome);
+  }, [outcome]);
+
+  // Tables sent by the interviewer land in Setup, like an import
+  const appliedNonce = useRef(null);
+  useEffect(() => {
+    if (!incoming || incoming.nonce === appliedNonce.current) return;
+    appliedNonce.current = incoming.nonce;
+    setSetup((prev) =>
+      incoming.mode === "replace" || !prev.trim() ? `${incoming.sql.trimEnd()}\n` : `${prev.trimEnd()}\n\n${incoming.sql.trimEnd()}\n`
+    );
+    setOutcome(null);
+  }, [incoming, setSetup]);
+
+  // Interviewer comments highlight lines in the Query editor
+  const commentIds = useRef([]);
+  useEffect(() => {
+    const monaco = monacoRef.current;
+    if (!monaco || !editorReady) return;
+    const model = monaco.editor.getModels().find((m) => m.uri.path.endsWith("query.sql"));
+    if (model) commentIds.current = applyLineComments(monaco, model, comments || [], commentIds.current);
+  }, [comments, editorTab, editorReady, query]);
 
   useEffect(() => {
     completionSchema = schema;
@@ -557,6 +604,7 @@ export default function SqlWorkspace({ active, questionHtml }) {
             onMount={(editor, monaco) => {
               editorRef.current = editor;
               monacoRef.current = monaco;
+              setEditorReady(true);
               registerCompletions(monaco);
               editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => runRef.current());
             }}
@@ -610,7 +658,9 @@ export default function SqlWorkspace({ active, questionHtml }) {
           )}
         </section>
         <footer className="ws-footnote">
-          Real Postgres running in your browser. Your queries are saved on this device only and never sent anywhere.
+          {sharing
+            ? "Real Postgres running in your browser. During this session your queries and results are shared live with the interviewer."
+            : "Real Postgres running in your browser. Your queries are saved on this device only and never sent anywhere."}
         </footer>
       </div>
 

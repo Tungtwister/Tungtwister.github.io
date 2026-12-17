@@ -107,7 +107,8 @@ function distToSegment(p, a, b) {
   return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
 }
 
-const indexById = (shapes) => Object.fromEntries(shapes.map((s) => [s.id, s]));
+// Prototype-free so an id like "constructor" can't resolve to a built-in
+const indexById = (shapes) => Object.assign(Object.create(null), Object.fromEntries(shapes.map((s) => [s.id, s])));
 
 /** Topmost shape under a point. Arrows win so they stay clickable on top of boxes. */
 function hitTest(shapes, p, zoom, { boxesOnly = false, excludeId = null } = {}) {
@@ -304,8 +305,44 @@ function corners(b) {
 
 /* ---------------- component ---------------- */
 
-export default function Whiteboard({ active }) {
+/**
+ * Read-only board for the interviewer's view of a candidate's design.
+ * Fits the drawing into the available space; no editing.
+ */
+export function WhiteboardViewer({ shapes }) {
+  const byId = useMemo(() => indexById(shapes), [shapes]);
+  if (!shapes.length) {
+    return (
+      <div className="wb-root wb-viewer">
+        <div className="wb-empty">
+          <div className="wb-empty-title">Nothing drawn yet</div>
+        </div>
+      </div>
+    );
+  }
+  const b = contentBounds(shapes);
+  const pad = 40;
+  const viewBox = `${b.x - pad} ${b.y - pad} ${Math.max(b.w, 200) + pad * 2} ${Math.max(b.h, 120) + pad * 2}`;
+  return (
+    <div className="wb-root wb-viewer">
+      <svg className="wb-canvas" viewBox={viewBox} preserveAspectRatio="xMidYMid meet">
+        {shapes.map((s) => (
+          <ShapeView key={s.id} s={s} byId={byId} />
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+export const DESIGN_STORE_KEY = STORE_KEY;
+
+export default function Whiteboard({ active, onChange, sharing }) {
   const [shapes, setShapes] = usePersistentState(STORE_KEY, []);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  useEffect(() => {
+    if (onChangeRef.current) onChangeRef.current(shapes);
+  }, [shapes]);
   const [tool, setTool] = useState("select");
   const [selectedId, setSelectedId] = useState(null);
   const [hoverId, setHoverId] = useState(null); // shape an arrow end would attach to
@@ -975,7 +1012,9 @@ export default function Whiteboard({ active }) {
           {Math.round(z * 100)}%
         </button>
         <button className="wb-zoom" onClick={() => zoomBy(1.2)} title="Zoom in">+</button>
-        <span className="wb-hint">Drag empty space to pan · Ctrl+scroll to zoom · Saved on this device only</span>
+        <span className="wb-hint">
+          Drag empty space to pan · Ctrl+scroll to zoom · {sharing ? "Shared live with the interviewer" : "Saved on this device only"}
+        </span>
       </div>
     </div>
   );
