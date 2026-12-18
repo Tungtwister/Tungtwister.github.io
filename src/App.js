@@ -17,6 +17,8 @@ import iconFile from "./Assets/icons/Wordpad.png";
 import iconServer from "./Assets/icons/Command Prompt.png";
 import iconCamera from "./Assets/icons/My Pictures.png";
 import iconPhone from "./Assets/icons/Email.png";
+import iconBlog from "./Assets/icons/Quantum Blog.png";
+import QuantumDive, { shouldAnimateDive } from "./blog/QuantumDive";
 import useIsMobile from "./hooks/useIsMobile";
 import { track, trackPageView } from "./analytics";
 import "./App.css";
@@ -79,6 +81,15 @@ const APP_DEFS = [
     startMenu: "right",
     desktop: true,
   },
+  {
+    // Not a window: opens the full-page blog at #/blog.
+    id: "blog",
+    label: "Quantum Journal",
+    icon: iconBlog,
+    href: "#/blog",
+    startMenu: "left",
+    desktop: true,
+  },
 ];
 
 const initWindows = () => {
@@ -92,6 +103,8 @@ const initWindows = () => {
 // Hidden coding workspace at #/workspace. Lazy-loaded so the XP desktop
 // never downloads the editor or Python runtime.
 const Workspace = lazy(() => import("./workspace/Workspace"));
+// Blog at #/blog, also lazy-loaded (Markdown + KaTeX stay out of the main bundle).
+const Blog = lazy(() => import("./blog/Blog"));
 
 function useHash() {
   const [hash, setHash] = useState(() => window.location.hash);
@@ -100,7 +113,7 @@ function useHash() {
       setHash(window.location.hash);
       // The initial page load is counted automatically; count arriving at the
       // workspace from the desktop (via the easter egg) as its own page view.
-      if (window.location.hash.startsWith("#/workspace")) trackPageView();
+      if (/^#\/(workspace|blog)/.test(window.location.hash)) trackPageView();
     };
     window.addEventListener("hashchange", onChange);
     return () => window.removeEventListener("hashchange", onChange);
@@ -181,6 +194,18 @@ function App() {
     setPhase("boot");
   }, []);
 
+  // Opening the Quantum Journal plays the dive into the quantum realm first.
+  const [diving, setDiving] = useState(false);
+  const launch = useCallback((href) => {
+    if (href === "#/blog" && shouldAnimateDive()) setDiving(true);
+    else window.location.hash = href;
+  }, []);
+  // The animation switches to the blog underneath itself, then fades away.
+  const revealDive = useCallback(() => {
+    window.location.hash = "#/blog";
+  }, []);
+  const finishDive = useCallback(() => setDiving(false), []);
+
   const bringToFront = useCallback((id) => {
     setZCounter((z) => {
       const next = z + 1;
@@ -194,12 +219,16 @@ function App() {
   const openApp = useCallback((id) => {
     const app = APP_DEFS.find((a) => a.id === id);
     track(`open-${id}`, `Opened ${app ? app.label : id}`);
+    if (app && app.href) {
+      launch(app.href);
+      return;
+    }
     setZCounter((z) => {
       const next = z + 1;
       setWindows((w) => ({ ...w, [id]: { open: true, minimized: false, z: next } }));
       return next;
     });
-  }, []);
+  }, [launch]);
 
   const closeApp = useCallback((id) => {
     setWindows((w) => ({ ...w, [id]: { ...w[id], open: false } }));
@@ -211,6 +240,10 @@ function App() {
       [id]: { ...w[id], minimized: !w[id].minimized },
     }));
   }, []);
+
+  // Rendered at the same place in the tree whatever the route, so it keeps
+  // running while the page underneath changes from the desktop to the blog.
+  const dive = diving && <QuantumDive onReveal={revealDive} onDone={finishDive} />;
 
   if (hash.startsWith("#/workspace")) {
     return (
@@ -226,6 +259,17 @@ function App() {
     );
   }
 
+  if (hash.startsWith("#/blog")) {
+    return (
+      <>
+        <Suspense fallback={<div style={{ position: "fixed", inset: 0, background: "#05070d" }} />}>
+          <Blog hash={hash} />
+        </Suspense>
+        {dive}
+      </>
+    );
+  }
+
   if (phase === "boot") {
     return <Boot onComplete={() => setPhase("login")} />;
   }
@@ -235,15 +279,21 @@ function App() {
   }
 
   if (isMobile) {
-    return <MobileShell apps={APP_DEFS} />;
+    return (
+      <>
+        <MobileShell apps={APP_DEFS} onLaunch={launch} />
+        {dive}
+      </>
+    );
   }
 
   return (
+    <>
     <div style={{ width: "100vw", height: "100vh", overflow: "hidden", position: "relative" }}>
       <Desktop apps={APP_DEFS} onOpen={openApp}>
         {APP_DEFS.map((app) => {
           const win = windows[app.id];
-          if (!win.open) return null;
+          if (!win.open || !app.component) return null;
           const AppComponent = app.component;
           return (
             <Window
@@ -275,6 +325,8 @@ function App() {
         onTurnOff={turnOff}
       />
     </div>
+    {dive}
+    </>
   );
 }
 

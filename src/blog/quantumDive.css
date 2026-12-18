@@ -1,0 +1,129 @@
+/* Opening for the Quantum Journal (Bloch sphere -> circuit -> surface code). See QuantumDive.js. */
+
+body.bq-active {
+  background: #05070d;
+}
+
+/* The desktop eases back and fades to dark. */
+body.bq-active #root {
+  transform-origin: 50% 50%;
+  animation: bq-desktop-out 500ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes bq-desktop-out {
+  to {
+    transform: scale(0.97);
+    opacity: 0;
+  }
+}
+
+.bq-root {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  cursor: progress;
+  background: rgba(5, 7, 13, 0);
+  animation: bq-bg-in 500ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+}
+
+@keyframes bq-bg-in {
+  to {
+    background: rgba(5, 7, 13, 1);
+  }
+}
+
+/* The blog is already underneath by now: fade the whole overlay away. */
+.bq-root.is-out {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 600ms ease-in;
+}
+
+.bq-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- caption under the sphere ---------- */
+
+.bq-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% + min(30vw, 20vh) * 1.2 + 24px); /* below the |1⟩ label; R = min(30vw, 20vh) */
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.bq-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: rgba(214, 226, 245, 0.85);
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  animation: bq-line-in 280ms ease-out;
+}
+
+@keyframes bq-line-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+.bq-gate {
+  padding: 1px 7px;
+  border: 1px solid rgba(92, 225, 230, 0.55);
+  border-radius: 3px;
+  color: #5ce1e6;
+  font-size: 12px;
+}
+
+.bq-gate.is-error {
+  border-color: rgba(245, 184, 92, 0.6);
+  color: #f5b85c;
+}
+
+.bq-gate:empty {
+  display: none;
+}
+
+.bq-state {
+  font-variant-numeric: tabular-nums;
+}
+
+.bq-skip {
+  position: absolute;
+  right: 24px;
+  bottom: 22px;
+  color: rgba(214, 226, 245, 0.35);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  opacity: 0;
+  animation: bq-fade 400ms 700ms forwards;
+}
+
+@keyframes bq-fade {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 600px) {
+  .bq-line {
+    max-width: calc(100vw - 32px);
+    font-size: 12px;
+    white-space: normal;
+    text-align: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+}

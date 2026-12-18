@@ -139,6 +139,7 @@ const HELP = `Available commands:
   github            Open GitHub
   linkedin          Open LinkedIn
   resume            Open the resume window (psst — try it)
+  blog              Open my quantum computing journal
   exit              "Close" the terminal
 
 Just for fun:
@@ -196,7 +197,7 @@ const INTRO = [
 /* ============================================================
  * Component
  * ============================================================ */
-function CmdApp() {
+function CmdApp({ onOpenApp }) {
   const [lines, setLines] = useState([]);
   const [input, setInput] = useState("");
   const [history, setHistory] = useState([]);
@@ -382,6 +383,15 @@ function CmdApp() {
       case "exit":
         push("Just close the window. I can't actually exit myself.");
         push("(Or can I?)", { muted: true });
+        break;
+
+      case "blog":
+        push("Initializing qubits...");
+        push("Leaving 2001. Hold on.", { muted: true });
+        setTimeout(() => {
+          if (onOpenApp) onOpenApp("blog");
+          else window.location.hash = "#/blog";
+        }, 900);
         break;
 
       // Easter egg: intentionally not listed in `help`

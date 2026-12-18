@@ -22,6 +22,9 @@
   <meta property="og:image:height" content="800">
   <meta property="og:image:alt" content="Austin Tung">
   <meta name="twitter:card" content="summary">
+
+  <link rel="alternate" type="application/rss+xml" title="Austin Tung · Quantum Journal"
+    href="https://tungtwister.github.io/blog/rss.xml">
 </head>
 
 <body>
@@ -29,12 +32,17 @@
   <div id="root"></div>
 
   <!-- GoatCounter: cookie-free visitor stats (https://tungtwister.goatcounter.com).
-       The workspace lives at #/workspace, which a normal page view wouldn't see,
-       so report it as its own path. Localhost visits are not counted. -->
+       The workspace (#/workspace) and blog (#/blog/...) live in the hash, which a
+       normal page view wouldn't see, so report them as their own paths.
+       Localhost visits are not counted. -->
   <script>
     window.goatcounter = {
       path: function (defaultPath) {
-        return location.hash.indexOf("#/workspace") === 0 ? "/workspace" : defaultPath;
+        var h = location.hash;
+        if (h.indexOf("#/workspace") === 0) return "/workspace";
+        var blog = /^#\/blog(\/[a-z0-9-]+(\/[a-z0-9-]+)?)?\/?$/.exec(h);
+        if (blog) return "/blog" + (blog[1] || "");
+        return defaultPath;
       },
     };
   </script>

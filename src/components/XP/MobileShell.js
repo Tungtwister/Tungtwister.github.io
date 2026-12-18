@@ -8,11 +8,16 @@ import { track } from "../../analytics";
  *
  * No drag, no resize, no taskbar — one app at a time.
  */
-function MobileShell({ apps }) {
+function MobileShell({ apps, onLaunch }) {
   const [activeId, setActiveId] = useState(null);
   const openApp = (id) => {
     const app = apps.find((a) => a.id === id);
     track(`open-${id}`, `Opened ${app ? app.label : id}`);
+    if (app && app.href) {
+      if (onLaunch) onLaunch(app.href);
+      else window.location.hash = app.href;
+      return;
+    }
     setActiveId(id);
   };
   const active = apps.find((a) => a.id === activeId);
