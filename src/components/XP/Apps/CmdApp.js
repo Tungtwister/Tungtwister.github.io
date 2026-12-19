@@ -35,16 +35,17 @@ BS Computer Engineering @ UC Riverside, Dec 2019.`,
 [DATA & INFRA]
   Databricks (Genie, Asset Bundles, Metric Views)
   ETL/ELT  Data Modeling
-  Streaming (AWS IoT, MQTT)  AWS  CI/CD  Git
+  Streaming (AWS IoT, MQTT)  Elasticsearch
+  AWS  CI/CD  Git
 
 [TOOLS]
   Claude Code  Power BI`,
 
-  "experience.txt": `  Mar 2026 - present   AI/ML Engineer @ QuidelOrtho
-  May - Sep 2026       Grad TA, Quantum Computing @ Georgia Tech
-  Apr 2023 - Aug 2025  Data Scientist & Systems Engineer @ Caltrol
-  Jan - Apr 2023       Associate ML Developer @ Caltrol
-  Oct 2020 - Jan 2023  Associate Systems Engineer @ Caltrol
+  "experience.txt": `  Mar 2026 – present   AI/ML Engineer @ QuidelOrtho
+  May – Sep 2026       Grad TA, Quantum Computing @ Georgia Tech
+  Apr 2023 – Aug 2025  Data Scientist & Systems Engineer @ Caltrol
+  Jan – Apr 2023       Associate ML Developer @ Caltrol
+  Oct 2020 – Jan 2023  Associate Systems Engineer @ Caltrol
 
 Type 'cat about.txt' for the full bio.`,
 
@@ -62,7 +63,13 @@ Type 'cat about.txt' for the full bio.`,
                   React + react-rnd + Claude Code.
                   Inspired by pauljaguin.com/office
 
-  more coming soon...`,
+  MLtrader/       Hybrid ML + LLM paper trading bot.
+                  github.com/Tungtwister/MLtrader
+
+  campground/     Recreation.gov campsite availability alerts.
+                  github.com/Tungtwister/CampgroundReservation
+
+  Full write-ups are in My Documents.`,
 
   "contact.txt": `  email     austin.tung56@gmail.com
   github    github.com/Tungtwister
@@ -116,8 +123,8 @@ const SYSTEM_INFO = `
     ████ ████   AUSTIN @ portfolio-xp
     ████ ████   ---------------------
                 OS:         Windows XP (vibe)
-    ████ ████   Host:       austintung.dev
-    ████ ████   Kernel:     React 18.x
+    ████ ████   Host:       tungtwister.github.io
+    ████ ████   Kernel:     React 17.x
                 Shell:      cmd.exe (kinda)
                 Uptime:     too long
                 Resolution: depends on your screen
@@ -176,16 +183,16 @@ const INTRO = [
   { delay: 1980, text: "  My path here wasn't linear. I started as a Systems Engineer" },
   { delay: 2050, text: "  working on manufacturing execution systems, then drifted" },
   { delay: 2120, text: "  into data science and machine learning, and somewhere in" },
-  { delay: 2190, text: "  there started pursuing a Masters. Now I'm shipping agentic" },
+  { delay: 2190, text: "  there started pursuing a Master's. Now I'm shipping agentic" },
   { delay: 2260, text: "  workflows @ QuidelOrtho with LangGraph and MCP." },
   { delay: 2350, text: "" },
   { delay: 2430, text: "  I have a BS Computer Engineering @ UC Riverside and just" },
-  { delay: 2500, text: "  wrapped up a MS in Computer Science (AI focus) @ Georgia" },
+  { delay: 2500, text: "  wrapped up an MS in Computer Science (AI focus) @ Georgia" },
   { delay: 2570, text: "  Tech (Dec 2026)." },
   { delay: 2670, text: "" },
   { delay: 2770, text: "  Outside of work: I enjoy traveling, video games," },
   { delay: 2840, text: "  kickboxing, tennis, learning about quantum computing," },
-  { delay: 2910, text: "  and raising Croissant — a corgi with strong opinions and " },
+  { delay: 2910, text: "  and raising Croissant — a corgi with strong opinions and" },
   { delay: 2980, text: "  zero respect for personal space." },
   { delay: 3080, text: "" },
 

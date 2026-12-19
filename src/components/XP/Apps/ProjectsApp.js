@@ -15,11 +15,14 @@ OVERVIEW
 ========
 A Windows XP-themed portfolio website built from scratch
 in React. Features a working window manager, boot screen,
-login, taskbar, Start menu, and multiple app windows.
+login, taskbar, Start menu, and multiple app windows,
+plus a terminal you can type in, a coding workspace,
+and a quantum computing journal.
 
 TECH STACK
 ==========
 React, react-rnd, CSS, Create React App
+Markdown + KaTeX for the journal
 Deployed via GitHub Pages
 
 BUILT WITH
@@ -36,9 +39,10 @@ https://pauljaguin.com/office
 
 NOTE
 ====
-Yes, I know it's 2026. No, I don't care.
-The contrast between "cutting-edge AI systems" and
-"Windows XP UI" is entirely intentional.
+I wanted to build a portfolio website based on the OS
+I grew up with as a kid. While that might carbon-date
+me, I find it fun, whimsical, and a little peek into
+my journey as an engineer.
 `,
   },
   {

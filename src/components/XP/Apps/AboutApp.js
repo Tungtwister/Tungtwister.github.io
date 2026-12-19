@@ -79,7 +79,8 @@ function GeneralTab({ onOpenApp }) {
         <div style={xpBody}>
           A Databricks Genie text-to-SQL agent serving 300+ supply chain
           users, plus MCP servers and a LangGraph supervisor that route
-          questions to domain agents. Next up: RAG over procurement contracts.
+          questions to domain agents. Also a RAG pipeline over procurement
+          contracts, now in UAT.
         </div>
       </div>
 
@@ -87,7 +88,8 @@ function GeneralTab({ onOpenApp }) {
       <div style={{ marginTop: "12px" }}>
         <div style={subHeader}>Currently learning</div>
         <div style={xpBody}>
-          Quantum computing — Superposition, Entanglement, and Quantum Physics.
+          Quantum computing — superposition, entanglement, and quantum
+          error correction. I'm keeping notes in my Quantum Journal.
         </div>
         <div style={{ ...xpBody, marginTop: "6px" }}>
           Machine learning — NLP, Computer Vision, and
@@ -238,9 +240,9 @@ function BackgroundTab() {
     <div style={{ fontFamily: tahoma, color: "#222" }}>
       <div style={firstSectionHeading}>Career path</div>
       <p style={{ ...xpBody, margin: 0 }}>
-        Started as a Systems Engineer working on
-        manufacturing execution systems, shifted into data science and
-        machine learning as a Data Scientist. Now working as an AI/ML Engineer building agentic workflows.
+        Started as a Systems Engineer working on manufacturing execution
+        systems, then moved into data science and machine learning. Now an
+        AI/ML Engineer building agentic workflows for supply chain.
       </p>
 
       <div style={sectionHeading}>Education</div>
