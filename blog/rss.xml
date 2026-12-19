@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Austin Tung · Quantum Journal</title>
+    <link>https://tungtwister.github.io/#/blog</link>
+    <description>Personal notes from my journey in quantum computing.</description>
+    <language>en-us</language>
+    <lastBuildDate>Thu, 17 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <atom:link href="https://tungtwister.github.io/blog/rss.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Why quantum computers need error correction</title>
+      <link>https://tungtwister.github.io/#/blog/why-quantum-computers-need-error-correction</link>
+      <guid isPermaLink="true">https://tungtwister.github.io/#/blog/why-quantum-computers-need-error-correction</guid>
+      <pubDate>Thu, 17 Dec 2026 12:00:00 GMT</pubDate>
+      <description>Work in progress. A first look at why qubits fail so often, and how redundancy wins anyway.</description>
+      <category>quantum</category>
+      <category>error-correction</category>
+      <category>ml</category>
+    </item>
+  </channel>
+</rss>

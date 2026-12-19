@@ -1,0 +1,16 @@
+{
+  "posts": [
+    {
+      "slug": "why-quantum-computers-need-error-correction",
+      "title": "Why quantum computers need error correction",
+      "date": "2026-12-17",
+      "summary": "Work in progress. A first look at why qubits fail so often, and how redundancy wins anyway.",
+      "tags": [
+        "quantum",
+        "error-correction",
+        "ml"
+      ],
+      "minutes": 1
+    }
+  ]
+}
